@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f7f6f0">
+  <title>锁过期后，谁还能写入？ · AwesomeMe 工程手记</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23bd402b'/%3E%3Cpath d='m5 24 9-16h4l-9 16zm10 0 9-16h4l-9 16z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="reader.css">
+  <script>if (new URLSearchParams(location.search).get('embed') === 'lab') document.documentElement.classList.add('lab-only');</script>
+  <script src="reader.js" defer></script>
+</head>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5v14m10-14v14" stroke-width="4"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v13c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="15" rx="2"/><path d="m6 9 3 3-3 3m6-1h5"/></symbol>
+  </svg>
+  <a class="skip" href="#reading">跳到正文</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span>AwesomeMe</a>
+      <span class="mast-sub">工程手记</span>
+      <nav aria-label="本期导航">
+        <a href="#reading">正文</a><a href="#lab">交互实验</a><a href="#plate" data-plate>图版</a>
+      </nav>
+      <span class="issue"><i></i> ISSUE <b>001</b></span>
+    </div>
+    <div class="read-progress" aria-hidden="true"></div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="headline">
+      <div class="hero-copy">
+        <div class="kicker"><span class="dash"></span>并发观察 <span class="slash">/</span> <span class="mono">SYSTEMS JOURNAL</span></div>
+        <h1 id="headline">锁过期后，<br>谁还能写入<span class="question">？</span></h1>
+        <p class="dek">一把锁，两名写入者。沿着一条迟到的请求，看清租约到期与数据被覆盖之间的那段空隙。</p>
+        <div class="article-meta"><span>分布式系统</span><i></i><span>并发控制</span><i></i><span><svg class="icon"><use href="#i-clock"/></svg>约 3 分钟</span></div>
+        <div class="hero-actions"><a class="primary" id="launch" href="#lab"><svg class="icon"><use href="#i-play"/></svg>运行实验</a><a class="text-link" href="#reading">阅读正文 <svg class="icon"><use href="#i-down"/></svg></a></div>
+      </div>
+      <figure class="hero-figure" id="plate">
+        <a class="plate-hit" href="#plate" data-plate aria-label="放大图版：租约交接时序">
+          <svg id="plate-chart" class="cover" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 320" role="img" aria-label="A 的租约在 3 秒时过期。B 先写入蓝版，A 的红版请求在 4 秒时才到达。">
+            <defs>
+              <pattern id="graph-paper" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#a99c7d" stroke-width=".55" opacity=".36"/></pattern>
+              <pattern id="red-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0V7" stroke="#b54c32" stroke-width="1.5" opacity=".42"/></pattern>
+              <marker id="red-tip" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto"><path d="m0 0 10 5-10 5z" fill="#ad422c"/></marker>
+              <marker id="blue-tip" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto"><path d="m0 0 10 5-10 5z" fill="#376780"/></marker>
+            </defs>
+            <rect width="560" height="320" fill="#eeeadd"/><rect width="560" height="320" fill="url(#graph-paper)"/>
+            <g fill="none" stroke="#736e5b" stroke-width="1"><path d="M13 19h12m-6-6v12m516-6h12m-6-6v12M13 299h12m-6-6v12m516-6h12m-6-6v12"/></g>
+            <g font-family="Menlo,monospace" font-size="9" fill="#585b4d" letter-spacing="1.2"><text x="37" y="24">PLATE N° 001</text><text x="523" y="24" text-anchor="end">FIELD NOTES / CONCURRENCY</text></g>
+            <text x="34" y="67" font-family="Georgia,serif" font-size="36" font-style="italic" fill="#27382e">Lease handoff.</text>
+            <g font-family="sans-serif" fill="#495548"><text x="36" y="86" font-size="11">租约交接时序</text><text x="522" y="83" text-anchor="end" font-size="10">事件等距 · 模拟时间（秒）</text></g>
+            <g stroke="#bdbba7" stroke-dasharray="2 4"><path d="M100 102v151m68-151v151m83-151v151m74-151v151m79-151v151m76-151v151"/></g>
+            <g stroke="#a5a895" fill="none"><path d="M82 134h430M82 180h430M82 230h430"/></g>
+            <g font-family="Menlo,monospace" font-size="12" font-weight="700"><text x="36" y="138" fill="#ab432d">A</text><text x="36" y="184" fill="#386980">B</text><text x="36" y="234" fill="#465344">DB</text></g>
+            <rect x="100" y="121" width="151" height="24" rx="3" fill="#e6b39c" stroke="#ad422c"/><rect x="168" y="121" width="83" height="24" fill="url(#red-hatch)"/>
+            <path d="M251 134h229v85" fill="none" stroke="#ad422c" stroke-width="2.3" stroke-dasharray="5 4" marker-end="url(#red-tip)"/>
+            <rect x="325" y="168" width="174" height="23" rx="3" fill="#b4cdd4" stroke="#376780"/>
+            <path d="M404 191v28" fill="none" stroke="#376780" stroke-width="2.3" marker-end="url(#blue-tip)"/>
+            <g font-family="Menlo,monospace" font-size="12" font-weight="700"><text x="110" y="138" fill="#753724">#41</text><text x="337" y="184" fill="#264e64">#42</text></g>
+            <g font-family="sans-serif" font-size="10" fill="#554635"><text x="172" y="115">暂停</text><text x="256" y="115">租约到期</text><text x="386" y="151">迟到的请求</text></g>
+            <g fill="#376780"><circle cx="404" cy="230" r="5"/><text x="397" y="248" text-anchor="end" font-family="sans-serif" font-size="10">蓝版先到</text></g>
+            <g fill="#ad422c"><circle cx="480" cy="230" r="5"/><text x="487" y="248" font-family="sans-serif" font-size="10">红版后到</text></g>
+            <path d="M82 261h430" fill="none" stroke="#797c67"/>
+            <g font-family="Menlo,monospace" font-size="10" fill="#4c5548" text-anchor="middle"><text x="100" y="280">0.0</text><text x="168" y="280">1.0</text><text x="251" y="280">3.0</text><text x="325" y="280">3.1</text><text x="404" y="280">3.2</text><text x="480" y="280">4.0</text></g>
+            <g id="plate-cursor" transform="translate(100 0)" fill="#313b30"><path d="m-4 255 4 6 4-6z"/></g>
+            <text x="36" y="302" font-family="Menlo,monospace" font-size="8" fill="#666b5a" letter-spacing="1">FIG. 01  /  TWO WRITERS · ONE DOCUMENT</text>
+          </svg>
+          <span class="zoom"><svg class="icon"><use href="#i-expand"/></svg></span>
+        </a>
+        <figcaption><span><b>FIG. 01</b> <span id="plate-name">租约交接时序</span></span><span class="mono">点击放大 ↗</span></figcaption>
+      </figure>
+    </section>
+
+    <section id="lab" aria-labelledby="lab-title" class="chapter lab">
+      <div class="section-head">
+        <div><div class="kicker"><span class="section-no">01</span> 交互实验 <span class="slash">/</span> <span class="mono">FLOW LAB</span></div>
+          <h2 id="lab-title">重放一次租约竞态</h2></div>
+        <div class="mode-switch" role="group" aria-label="存储端写入策略"><button data-mode="lease" aria-pressed="true">仅用租约</button><button data-mode="fenced" aria-pressed="false">校验令牌</button></div>
+      </div>
+      <div class="workbench">
+        <div class="bench-main">
+          <div class="map-wrap">
+            <div class="map-key"><span class="micro">FIG. 02 <span class="slash">/</span> 消息路径</span><span class="legend"><i class="dot red"></i>A 路径 <i class="dot blue"></i>B 路径</span></div>
+            <svg id="map" viewBox="0 0 640 220" role="img" aria-labelledby="map-title map-desc">
+              <title id="map-title">两名客户端、租约服务和文档存储之间的消息流向</title><desc id="map-desc">客户端 A 向租约服务取锁。</desc>
+              <defs>
+                <marker id="arrowTint" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path id="arrowTintPath" d="M0 0 8 4 0 8z" fill="#b9432c"/></marker>
+              </defs>
+              <g class="tracks" aria-hidden="true">
+                <path id="aLease" d="M155 51 H181 Q195 51 195 65 V87 Q195 101 210 101 H246"/>
+                <path id="bLease" d="M155 168 H181 Q195 168 195 154 V133 Q195 119 210 119 H246"/>
+                <path id="aStore" d="M155 39 H528 Q548 39 548 59 V78"/>
+                <path id="bStore" d="M155 180 H528 Q548 180 548 160 V142"/>
+              </g>
+              <path id="active-path" class="active-path" d="M155 51 H181 Q195 51 195 65 V87 Q195 101 210 101 H246" marker-end="url(#arrowTint)"/>
+              <g class="svg-node" id="node-a" transform="translate(19,17)">
+                <rect class="node-box client-a" width="136" height="58" rx="7"/><use class="node-icon actor-a" href="#i-terminal" x="12" y="16" width="24" height="24"/><text x="45" y="26">客户端 A</text><text class="subline" x="45" y="43">CLIENT / A</text>
+              </g>
+              <g class="svg-node" id="node-b" transform="translate(19,139)">
+                <rect class="node-box client-b" width="136" height="58" rx="7"/><use class="node-icon actor-b" href="#i-terminal" x="12" y="16" width="24" height="24"/><text x="45" y="26">客户端 B</text><text class="subline" x="45" y="43">CLIENT / B</text>
+              </g>
+              <g class="svg-node" id="node-lock" transform="translate(247,80)">
+                <rect class="node-box lease-box" width="150" height="60" rx="7"/><use class="node-icon" href="#i-lock" x="13" y="18" width="24" height="24"/><text x="47" y="27">租约服务</text><text class="subline" x="47" y="45">LEASE SERVICE</text>
+              </g>
+              <g class="svg-node" id="node-db" transform="translate(478,80)">
+                <rect class="node-box db-box" width="143" height="60" rx="7"/><use class="node-icon" href="#i-db" x="13" y="18" width="24" height="24"/><text x="47" y="27">文档存储</text><text class="subline" x="47" y="45">DATA STORE</text>
+              </g>
+              <g id="packet" aria-hidden="true"><circle r="8" fill="#fff" stroke="#b9432c" stroke-width="2"/><circle r="3.5" fill="#b9432c"/></g>
+            </svg>
+            <div class="route"><span class="route-label">ROUTE</span> <span id="route">客户端 A → 租约服务</span></div>
+          </div>
+          <div class="inspector" aria-live="polite" aria-atomic="true">
+            <div class="inspector-top"><span class="micro">事件记录</span><span class="clock" id="clock">T + 0.0 s</span></div>
+            <div class="event-num"><span id="counter">01</span><small> / 06</small></div>
+            <h3 id="event-title">A 取得租约</h3>
+            <p id="event-body">A 获得 3 秒租约和序号 41，准备把文档改成红版。</p>
+            <dl><div><dt>当前持有者</dt><dd id="owner">客户端 A</dd></div><div><dt>存储中的文档</dt><dd id="stored">初稿</dd></div></dl>
+          </div>
+        </div>
+        <div class="transport">
+          <button class="play" id="play"><svg class="icon"><use href="#i-play"/></svg><span>播放</span></button>
+          <div class="scrubber"><label class="sr" for="scrub">实验事件进度</label><input type="range" min="0" max="5" value="0" step="1" id="scrub"><div class="ticks" aria-hidden="true"><span>取锁</span><span>暂停</span><span>过期</span><span>换手</span><span>新写入</span><span>迟到写入</span></div></div>
+          <div class="transport-right"><button id="prev" class="square" aria-label="上一步" disabled><svg class="icon"><use href="#i-prev"/></svg></button><button id="next" class="square" aria-label="下一步"><svg class="icon"><use href="#i-next"/></svg></button></div>
+        </div>
+      </div>
+      <p class="lab-note"><span>试一试</span> 拖到「迟到写入」，切换右上方的策略，观察文档最终留下哪一版。</p>
+      <noscript><p>动画播放需要 JavaScript。下方正文按顺序列出了全部六个事件。</p></noscript>
+    </section>
+
+    <section id="reading" class="chapter reading" aria-labelledby="reading-title">
+      <aside><div class="kicker"><span class="section-no">02</span> 阅读 <span class="slash">/</span> <span class="mono">NOTES</span></div><div class="toc"><span class="micro">本文目录</span><a href="#why">01　租约管不到的事</a><a href="#sequence">02　六步还原现场</a><a href="#last-write">03　把判断放在写入处</a></div></aside>
+      <article><h2 id="reading-title">读懂这次竞态</h2>
+        <section id="why"><h3>租约管不到的事</h3><p>假设两名编辑都要修改同一份文档。A 拿到锁，读出初稿，接着进程暂停了。三秒后，租约服务允许 B 接手。此时租约服务没有发出两把有效的锁，但它也没法让 A 忘记已经准备好的修改。</p>
+        <blockquote>锁能决定现在轮到谁，存储端才决定哪一次写入生效。</blockquote></section>
+        <section id="sequence"><h3>六步还原现场</h3><table><caption class="sr">租约竞态，按事件发生顺序</caption><thead><tr><th>模拟时间</th><th>发生了什么</th></tr></thead><tbody>
+          <tr><td>0.0 s</td><td>A 取得租约，获发序号 41。</td></tr><tr><td>1.0 s</td><td>A 读到初稿，准备写红版，进程暂停。</td></tr><tr><td>3.0 s</td><td>A 的租约到期，进程仍暂停。</td></tr><tr><td>3.1 s</td><td>B 取得新租约，序号为 42。</td></tr><tr><td>3.2 s</td><td>B 先把蓝版写入存储。</td></tr><tr><td>4.0 s</td><td>A 恢复执行，携带旧序号 41 提交红版。</td></tr>
+        </tbody></table></section>
+        <section id="last-write"><h3>把判断放在写入处</h3><p>仅用租约时，存储端会接受最后到达的红版。加上 <em>fencing token</em>（单调递增的写入序号）后，存储端已经见过 B 的 42，可以在同一次原子更新中拒绝 A 的 41，保留蓝版。</p><p>这个判断有一个前提：存储端确实收到了更大的序号。令牌不会远程停止 A，也不会自动撤销已经发出的请求。本例把两次写入放在同一条时间线上，正是为了让这一区别可见。</p></section>
+      </article>
+    </section>
+  </main>
+  <footer class="wrap"><span class="foot-brand">AwesomeMe<span> / 工程手记</span></span><a href="#top">回到页首 ↑</a></footer>
+  <dialog id="lightbox" aria-labelledby="light-title">
+    <div class="light-head"><span id="light-title">FIG. 01　租约交接时序</span><button class="square" id="close-image" aria-label="关闭大图"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div id="light-stage"></div>
+    <div class="light-tools"><label for="pick-image" class="image-picker">选择本机图片</label><input type="file" id="pick-image" accept="image/png,image/jpeg,image/webp,image/gif" class="sr"><button id="original" type="button" hidden>恢复时序图</button><button id="save-plate" type="button">保存图版 PNG</button></div>
+    <p id="image-note" role="status">也可以在这里粘贴截图。所选图片只在当前页面预览。</p>
+  </dialog>
+</body>
+</html>

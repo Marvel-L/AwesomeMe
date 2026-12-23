@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "defaultActionId": "awesomeme",
+  "actions": [
+    {
+      "id": "awesomeme",
+      "name": "AwesomeMe · 主站",
+      "command": "PATH=\"$HOME/sdk/go1.27.3/bin:$PATH\" go -C packages/server run ./cmd/awesomeme",
+      "cwd": ".",
+      "background": true,
+      "source": "agent",
+      "readiness": {
+        "outputPatterns": ["AwesomeMe listening on"],
+        "timeoutMs": 30000
+      },
+      "open": {
+        "type": "preview",
+        "url": "http://127.0.0.1:8080/"
+      }
+    },
+    {
+      "id": "library-demo",
+      "name": "AwesomeMe · 技术文库与在线编辑",
+      "command": "PATH=\"$HOME/sdk/go1.27.3/bin:$PATH\" go -C examples run ./library",
+      "cwd": ".",
+      "background": true,
+      "source": "agent",
+      "readiness": {
+        "outputPatterns": ["Library demo:"],
+        "timeoutMs": 30000
+      },
+      "open": {
+        "type": "preview",
+        "url": "http://127.0.0.1:4188/"
+      }
+    },
+    {
+      "id": "article-demo",
+      "name": "AwesomeMe · 交互文章 Demo",
+      "command": "python3 -u -m http.server 4187 --bind 127.0.0.1 --directory examples/reader",
+      "cwd": ".",
+      "background": true,
+      "source": "agent",
+      "readiness": {
+        "outputPatterns": ["Serving HTTP on"],
+        "timeoutMs": 10000
+      },
+      "open": {
+        "type": "preview",
+        "url": "http://127.0.0.1:4187/"
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+.DS_Store
+.idea/
+.screenshots/
+.trae-html-share-packages/
+/AwesomeMe-demo.html
+/*-preview.png
+node_modules/
+dist/
+packages/server/awesomeme
+.env
+.env.*
+!.env.example

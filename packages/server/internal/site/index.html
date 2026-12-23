@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN" data-stage="{{if .}}explore{{else}}calm{{end}}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090a0b">
+  <title>AwesomeMe · 工程手记</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/experience.js"></script>
+  <script defer src="/assets/type.js"></script>
+</head>
+<body>
+  <div class="space" aria-hidden="true"><div class="still"></div><canvas id="field"></canvas></div>
+  <a id="enter" href="/library/" aria-label="点击探索空间，进入文库" {{if not .}}hidden{{end}}></a>
+  <div id="reading" {{if .}}hidden inert{{end}}>
+    <header class="mast"><a href="/library/" class="brand">AwesomeMe</a>
+      <div class="actions"><a href="/" aria-label="重新探索空间">回到入口</a>
+        <details class="typesetter" hidden><summary aria-label="阅读排版">Aa <span>排版</span></summary>
+          <div class="type-menu"><label>字体<select name="font"><option value="sans">黑体</option><option value="serif">宋体</option><option value="mono">等宽</option></select></label>
+          <label>版式<select name="layout"><option value="standard">标准</option><option value="compact">紧凑</option><option value="open">舒展</option></select></label></div>
+        </details>
+      </div>
+    </header>
+    <main class="folio" tabindex="-1">
+      <p class="eyebrow">FIELD NOTES <i></i> 工程文库</p>
+      <h1>工程手记</h1>
+      <p class="lede">记录一个问题如何被理解，一个方案为什么被选中。</p>
+      <section class="index"><h2>已发布文章</h2><p>暂无已发布文章。</p></section>
+    </main>
+  </div>
+</body>
+</html>

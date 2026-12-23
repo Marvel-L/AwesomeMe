@@ -1,0 +1,67 @@
+{{define "head"}}<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7f6f0"><title>{{if .Heading}}{{.Heading}} · {{end}}AwesomeMe 技术文库</title>
+<link rel="stylesheet" href="/assets/library.css"><script defer src="/assets/studio.js"></script></head><body id="top">
+<a class="skip" href="#main">跳到主要内容</a><header class="mast"><div class="wrap bar">
+<a class="brand" href="{{.Base}}/"><i aria-hidden="true">//</i>AwesomeMe</a><span class="identity">工程手记</span>
+<nav aria-label="主导航"><a href="{{.Base}}/">文库</a><a href="{{list .Base "topics" "" "" "" 1}}">专题索引</a></nav>
+{{if .Author}}<a class="button small dark" href="{{.Base}}/studio/">作者工作台 ↗</a>
+{{else if and (not .Base) .Recent}}<a class="button small dark" href="{{.Recent}}/">回到我的文库 ↗</a>
+{{else if not .Base}}<form method="post" action="/try"><input type="hidden" name="id" value="{{.Doc.ID}}"><button class="button small dark">体验在线编辑 ↗</button></form>
+{{else}}<span class="guest">读者视图</span>{{end}}</div></header>{{end}}
+{{define "foot"}}<footer class="wrap footer"><span>AwesomeMe <i>/</i> 工程手记</span><a href="#top">回到页首 ↑</a></footer></body></html>{{end}}
+{{define "body"}}<div class="prose">{{range .Blocks}}{{if eq .Kind "h2"}}<h2>{{.Text}}</h2>{{else if eq .Kind "h3"}}<h3>{{.Text}}</h3>{{else if eq .Kind "quote"}}<blockquote>{{.Text}}</blockquote>{{else if eq .Kind "item"}}<p class="bullet">{{.Text}}</p>{{else}}<p>{{.Text}}</p>{{end}}{{else}}<p class="muted">这篇草稿还没有正文。</p>{{end}}</div>{{end}}
+{{define "index"}}{{template "head" .}}<main id="main" class="wrap">
+<div class="cover">
+  <div><div class="eyebrow"><i></i> 工程手记 <span>/</span> FIELD INDEX</div><h1>技术文库<span>。</span></h1>
+  <p>按专题读一组文章，也可以从一个具体问题开始。</p></div>
+  <div class="register" aria-label="馆藏概览"><div class="reg-head"><b>馆藏概览</b><span>COLLECTION / NO. 01</span></div>
+    <div class="stats"><div><strong>{{num (len .Groups)}}</strong><span>领域</span></div><div><strong>{{num .TopicCount}}</strong><span>专题</span></div><div><strong>{{num .DocCount}}</strong><span>公开文章</span></div></div>
+  </div>
+</div>
+<div class="shelf">
+  <aside class="rail"><details class="nav-fold" open><summary class="rail-title">浏览目录 <span class="mono">INDEX ↓</span></summary>
+  <a class="all-topics {{if not .Group}}selected{{end}}" href="{{list .Base "articles" "" "" "" 1}}"><span>全部文章</span><small>{{.DocCount}}</small></a>
+  {{range .Groups}}<details class="group" name="library-domain" {{if .Open}}open{{end}}><summary>{{.Name}}<span>{{.Size}} 个专题</span></summary>
+    <div>{{range .Topics}}<a href="{{list $.Base "articles" .Group .ID "" 1}}" {{if eq $.Topic .ID}}aria-current="page"{{end}}><span>{{.Name}}</span><small>{{.Count}}</small></a>{{end}}<a class="whole" href="{{list $.Base "topics" .Name "" "" 1}}">查看全部 {{.Size}} 个专题 ↗</a></div>
+  </details>{{end}}</details></aside>
+  <section class="catalog" id="results"><form class="search" action="{{.Base}}/" role="search"><input type="hidden" name="view" value="{{.View}}">
+    <label for="query" aria-label="搜索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg></label>
+    <input id="query" type="search" name="q" value="{{.Query}}" placeholder="{{if eq .View "topics"}}搜索全部专题或领域{{else}}搜索全库文章、正文或专题{{end}}" aria-label="搜索文库"><button>搜索 ↵</button></form>
+    <div class="catalog-nav"><div class="tabs" aria-label="目录视图">
+      <a href="{{list .Base "articles" .Group .Topic .Query 1}}" {{if eq .View "articles"}}aria-current="page"{{end}}>文章目录</a>
+      <a href="{{list .Base "topics" .Group "" .Query 1}}" {{if eq .View "topics"}}aria-current="page"{{end}}>专题索引</a></div>
+      <span class="micro">{{if .Query}}“{{.Query}}” · {{end}}{{.Total}} {{if eq .View "topics"}}个专题{{else}}篇文章{{end}}</span></div>
+    <h2 class="list-heading">{{.Heading}}{{if or .Query .Group}} <a href="{{list .Base .View "" "" "" 1}}">清除筛选 ×</a>{{end}}</h2>
+    {{if eq .View "topics"}}<div class="topic-grid">{{range .Cards}}<a class="topic-card" data-group="{{.Group}}" href="{{list $.Base "articles" .Group .ID "" 1}}"><span class="topic-tail">{{.Group}} / TOPIC</span><strong>{{.Name}}</strong><span>{{.Count}} 篇文章 <b>↗</b></span></a>{{else}}<p class="empty">没有匹配的专题，试试更短的关键词。</p>{{end}}</div>
+    {{else}}<div class="entries">{{range .Rows}}<a class="entry {{if .HasLab}}feature{{end}}" href="{{$.Base}}/a/{{.ID}}">
+      <div class="entry-meta"><span>{{.Label}}</span>{{if .HasLab}}<b>▶ 交互实验</b>{{end}}</div><h3>{{.Title}}</h3><p>{{summary .Body}}</p><span class="entry-arrow" aria-hidden="true">↗</span>
+    </a>{{else}}<p class="empty">没有匹配的文章。试试其他关键词，或清除筛选查看全部。</p>{{end}}</div>{{end}}
+    {{if gt (len .Pages) 1}}<nav class="pages" aria-label="结果分页"><span>页码</span>{{range .Pages}}{{if eq . 0}}<span>…</span>{{else}}<a href="{{list $.Base $.View $.Group $.Topic $.Query .}}" {{if eq $.Page .}}aria-current="page"{{end}}>{{.}}</a>{{end}}{{end}}</nav>{{end}}
+  </section>
+</div></main>{{template "foot" .}}{{end}}
+
+{{define "article"}}{{template "head" .}}<main class="wrap narrow" id="main"><div class="crumb"><a href="{{.Base}}/">文库</a> / <a href="{{list .Base "articles" "" .Edition.Topic "" 1}}">{{topicName .Edition.Topic}}</a> / {{if eq .Kind "review"}}版本预览{{else}}阅读{{end}}</div>
+{{if eq .Kind "review"}}<div class="reviewbar"><div><b>发布前预览 · 草稿 v{{.Edition.Revision}}</b><p>核对下面的标题、专题与正文。确认后读者才会看到这一版。</p></div><form method="post" action="{{.Base}}/studio/{{.Doc.ID}}"><input type="hidden" name="rev" value="{{.Edition.Revision}}"><button class="button primary" name="action" value="publish">确认发布这一版</button></form></div>{{else if .Message}}<p class="notice">{{.Message}}</p>{{end}}
+<article class="sheet"><div class="eyebrow"><i></i> {{topicName .Edition.Topic}} <span>/</span> FIELD NOTE</div><h1>{{if .Edition.Title}}{{.Edition.Title}}{{else}}未命名草稿{{end}}</h1>
+<div class="doc-meta"><span>{{if eq .Kind "review"}}草稿{{else}}公开版{{end}} v{{.Edition.Revision}}</span>{{if .HasLab}}<a href="#experiment">▶ 跳到交互实验</a>{{end}}
+{{if .Author}}<a href="{{.Base}}/studio/{{.Doc.ID}}">编辑这篇文章 ↗</a>{{else if not .Base}}<form action="/try" method="post"><input type="hidden" name="id" value="{{.Doc.ID}}"><button class="inline">编辑这篇示例 ↗</button></form>{{end}}</div>
+{{template "body" .}}
+{{if .HasLab}}<section class="embedded" id="experiment"><iframe title="租约竞态交互实验" src="/experiment/?embed=lab" loading="lazy"></iframe><a class="inline" href="/experiment/">查看完整实验与时序图版 ↗</a></section>{{end}}</article>
+{{if .Related}}<section class="related"><div class="eyebrow">同专题继续阅读</div>{{range .Related}}<a href="{{$.Base}}/a/{{.ID}}">{{.Title}} <span>→</span></a>{{end}}</section>{{end}}
+</main>{{template "foot" .}}{{end}}
+
+{{define "editor"}}{{template "head" .}}<main id="main" class="wrap"><div class="crumb"><a href="{{.Base}}/">文库</a> / <a href="{{.Base}}/studio/">作者工作台</a> / 编辑</div>
+<div class="edit-heading"><div><div class="eyebrow"><i></i> 作者工作台 <span>/</span> WRITING DESK</div><h1>编辑文章<span>。</span></h1></div>
+{{if .Doc.Published}}<a target="_blank" rel="noopener" class="button" href="{{.Base}}/a/{{.Doc.ID}}">打开读者版 ↗</a>{{end}}</div>
+<form class="desk" id="draft" method="post" action="{{.Base}}/studio/{{.Doc.ID}}"><input type="hidden" name="rev" value="{{.Edition.Revision}}">
+<section class="paper"><label for="title">文章标题</label><input id="title" name="title" maxlength="180" value="{{.Edition.Title}}" placeholder="给文章起个标题">
+<div class="writing-label"><label for="body">正文</label><span>## 标题　&gt; 引用　- 条目</span></div><textarea id="body" name="body" maxlength="80000" placeholder="从一个想要讲清楚的问题开始……">{{.Edition.Body}}</textarea></section>
+<aside class="settings"><div class="eyebrow">文稿设置 <span>/</span> EDITION</div><label for="topic">所属专题</label><select id="topic" name="topic"><option value="">暂未归类</option>{{range .Topics}}<option value="{{.ID}}" {{if eq $.Edition.Topic .ID}}selected{{end}}>{{.Group}} / {{.Name}}</option>{{end}}</select>
+<dl><div><dt>当前草稿</dt><dd id="revision">v{{.Edition.Revision}}</dd></div><div><dt>读者可见</dt><dd>{{if .Doc.Published}}v{{.Doc.Published.Revision}}{{else}}尚未发布{{end}}</dd></div></dl>
+<p id="status" role="status">{{if .Message}}{{.Message}}{{else}}草稿已在服务器上{{end}}</p><button id="save" class="button" name="action" value="save">保存草稿</button><button id="review" class="button primary" name="action" value="review">预览并发布 →</button>
+<p class="helper">这是你的演示副本。停止输入后自动保存草稿；确认发布后，此副本的文章和目录才会更新。公共样例保持原样。</p>
+<a class="inline" id="resolve" href="{{.Base}}/studio/{{.Doc.ID}}" target="_blank" rel="noopener" hidden>打开服务器最新草稿 ↗</a>
+</aside></form><noscript><p>关闭 JavaScript 时请使用「保存草稿」手动保存。</p></noscript></main>{{template "foot" .}}{{end}}
+
+{{define "studio"}}{{template "head" .}}<main id="main" class="wrap narrow"><div class="crumb"><a href="{{.Base}}/">文库</a> / 作者工作台</div><div class="edit-heading"><div><div class="eyebrow">AUTHOR / DESK</div><h1>我的文稿<span>。</span></h1></div><form method="post" action="{{.Base}}/new"><button class="button primary">＋ 新建文章</button></form></div><p class="intro">草稿仅你可见。打开一篇继续编辑，或新建一篇空白文稿。</p><form class="search" action="{{.Base}}/studio/"><input name="q" type="search" aria-label="搜索我的文稿" value="{{.Query}}" placeholder="搜索草稿标题、正文或专题"><button>搜索 ↵</button></form><div class="entries">{{range .Rows}}<a class="studio-row" href="{{$.Base}}/studio/{{.ID}}"><span>{{if .Title}}{{.Title}}{{else}}未命名草稿{{end}}</span><small>{{.Label}} · v{{.Revision}}　↗</small></a>{{else}}<p class="empty">没有匹配的文稿。</p>{{end}}</div></main>{{template "foot" .}}{{end}}
