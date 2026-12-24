@@ -3,7 +3,9 @@ precision highp float;
 out vec4 color;
 uniform vec2 resolution, view, anchor;
 uniform float clock, pull, opening, flight, aim, relief, cellSize;
-uniform vec3 hover; // pointer on the unwarped sheet (world XY), contact strength
+uniform highp sampler2D strokes;
+uniform float contactGain;
+uniform vec3 highlight; // the one lit cell in material coordinates, and its intensity
 
 const float PI = 3.14159265;
 const float LENGTH = 1.48;
@@ -51,14 +53,20 @@ vec3 piston(vec2 cell, float reading) {
   float wave = .65*sin(.86*a-clock*1.65)*exp(-.006*a*a)
              + .47*sin(.99*b-clock*1.42+.7)*exp(-.008*b*b);
   float pressure = clamp(wave, -1., 1.);
-  float contact = hover.z * (1.-smoothstep(0., 2.08, length(c-hover.xy/cellSize)));
-  float height = (.24+.215*pressure)*mix(1.,.68,reading) + 1.03*contact;
-  return vec3(height, contact, pressure);
+  ivec2 size = textureSize(strokes, 0), texel = ivec2(cell) + size/2;
+  float stroke = 0.;
+  if (all(greaterThanEqual(texel,ivec2(0))) && all(lessThan(texel,size))) {
+    stroke = texelFetch(strokes,texel,0).r * contactGain;
+  }
+  float rest = (.24+.215*pressure)*mix(1.,.68,reading);
+  // Keep the projected cap over its own cell centre, including at a wave crest.
+  float height = rest*(1.+min(stroke,0.)) + .36*max(stroke,0.);
+  return vec3(max(.006,height), stroke, pressure);
 }
 
 // Project only the vertical axis slightly towards the upper left, so an
 // overhead square retains its outline but can expose a front and a side.
-const vec2 LIFT = vec2(-.31, .46);
+const vec2 LIFT = vec2(-.085, .55);
 const float GAP = .041;
 
 float pillars(vec2 st, float paper, float silver, float floorInk, float reading) {
@@ -88,9 +96,11 @@ float pillars(vec2 st, float paper, float silver, float floorInk, float reading)
     float face = mix(side*mix(.60,1.,elevation), 1., topFace);
     float crest = .5+.5*block.z;
     float graphite = paper + (.012+.102*crest*crest)*mix(1.,.63,reading);
-    float cap = mix(graphite, .95, pow(block.y,.77));
+    float lift = max(block.y,0.), press = max(-block.y,0.);
+    float accent = all(equal(id,highlight.xy)) ? highlight.z : 0.;
+    float cap = mix(graphite*(1.-.48*press), .95, accent*pow(lift,.77));
     float bevel = 1.-smoothstep(0.,.025+aa,min(border.x,border.y));
-    float edgeLight = mix(.11*silver+.025*crest,.095,block.y);
+    float edgeLight = mix(.11*silver+.025*crest,.095,accent*lift) + .08*press*accent;
     shade = cap*face + bevel*topFace*edgeLight;
 
     // A taller neighbour casts a short shadow towards the lower right.

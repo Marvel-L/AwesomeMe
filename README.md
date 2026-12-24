@@ -1,6 +1,6 @@
 # AwesomeMe
 
-AwesomeMe 是个人工程手记。访问首页会看到一张铺满视口的黑色网格：悬停会抬起一组方柱，点击任意位置，网格向那里收拢，镜头穿过凹陷后进入文库。读者也可以通过 `/library/` 直接阅读。
+AwesomeMe 是个人工程手记。访问首页会看到一张铺满视口的黑色网格：鼠标指到哪一格，就只提亮那一格。点击任意位置，网格向那里收拢，镜头穿过凹陷后进入文库。读者也可以通过 `/library/` 直接阅读。
 
 目前主站已实现入口、文库页面和阅读排版，**还没有接入文章发布源**，所以文库显示空目录。带样例文章的在线编辑功能属于独立原型。
 
@@ -34,7 +34,7 @@ go -C packages/server run ./cmd/awesomeme
 ```sh
 go -C packages/server test ./...
 go -C examples test ./...
-node --test packages/server/tests/journey.test.mjs
+node --test packages/server/tests/*.test.mjs
 ```
 
 构建独立前端工具需要 Node.js ≥ 22.12：`(cd packages/web && npm ci && npm run build)`。产物输出到 `packages/web/dist/`。

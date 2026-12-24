@@ -1,4 +1,5 @@
-import {CELL_SIZE, makeSurface} from "./surface.js";
+import {makeSurface} from "./surface.js";
+import {HoverGrid} from "./hover-grid.js";
 import {entrance, frameAt, library} from "./journey.js";
 
 const root = document.documentElement;
@@ -13,10 +14,10 @@ makeSurface(canvas).then(field => { if (field) start(field); }).catch(console.wa
 function start(field) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let width = 0, height = 0, raf = 0, last = null, clock = 0;
-  let time = null, available = true, responsiveUntil = 0;
+  let time = null, available = true;
   let frame = reading.hidden ? entrance : library;
   let origin = {x: .5, y: .5}, pointer = null;
-  const contact = {x: 0, y: 0, power: 0};
+  const hover = new HoverGrid();
 
   function world(x, y) {
     const scale = Math.min(width, height);
@@ -39,20 +40,6 @@ function start(field) {
     root.classList.remove("landing");
     main.focus({preventScroll: true});
   }
-  function updateContact(dt) {
-    const target = pointer ? frame.contact : 0;
-    const follow = speed => motion.matches ? 1 : -Math.expm1(-speed * dt);
-    if (pointer) {
-      const p = world(pointer.x, pointer.y);
-      // Select one piston even on a grid intersection. Filtering its centre
-      // transfers the pressure to the next piston without a brightness step.
-      const cellCenter = v => (Math.floor(v/CELL_SIZE)+.5)*CELL_SIZE;
-      const weight = contact.power < .003 ? 1 : follow(23);
-      contact.x += (cellCenter(p.x) - contact.x)*weight;
-      contact.y += (cellCenter(p.y) - contact.y)*weight;
-    }
-    contact.power += (target - contact.power)*follow(target > contact.power ? 13 : 9);
-  }
   function applyOptics(optics) {
     const style = root.style;
     style.setProperty("--ink-opacity", optics.opacity.toFixed(4));
@@ -74,17 +61,17 @@ function start(field) {
   }
   function paint() {
     const center = world(width*origin.x, height*origin.y);
-    field.paint(clock, center, frame.pose, contact);
+    field.paint(clock, center, frame.pose, hover, frame.contact);
     canvas.parentElement.dataset.painted = "";
   }
   function tick(now) {
     if (document.hidden || motion.matches || !available) return;
     // Follow the display refresh rate throughout a gesture. Only idle light is capped.
-    if (time !== null || now < responsiveUntil || last === null || now-last >= 32) {
+    if (time !== null || hover.moving || last === null || now-last >= 32) {
       const dt = last === null ? 0 : Math.min(.1, (now-last)/1000);
       last = now;
       advance(dt);
-      updateContact(dt);
+      hover.step(dt);
       paint();
     }
     raf = requestAnimationFrame(tick);
@@ -93,7 +80,7 @@ function start(field) {
     cancelAnimationFrame(raf);
     last = null;
     if (!available || document.hidden) return;
-    updateContact(0);
+    hover.step(0, motion.matches);
     paint();
     if (!motion.matches) raf = requestAnimationFrame(tick);
   }
@@ -101,7 +88,9 @@ function start(field) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h || (w === width && h === height)) return;
     width = w; height = h;
-    field.resize(w,h);
+    hover.resize(w,h);
+    field.resize(w,h,hover);
+    if (pointer) hit(pointer);
     sync();
   }
   entry.addEventListener("click", ev => {
@@ -114,14 +103,20 @@ function start(field) {
     time = 0;
     phase("collapse");
   });
+  function hit(pos) {
+    const p = world(pos.x, pos.y);
+    hover.hit(p.x, p.y);
+  }
   function point(ev) {
+    // Keep actual crossed cells from a fast sweep, even between painted frames.
+    for (const p of ev.getCoalescedEvents?.() ?? []) hit({x: p.clientX, y: p.clientY});
     pointer = {x: ev.clientX, y: ev.clientY};
-    responsiveUntil = performance.now()+560;
+    hit(pointer);
     if (motion.matches) sync();
   }
   function release() {
     pointer = null;
-    responsiveUntil = performance.now()+620;
+    hover.leave();
     if (motion.matches) sync();
   }
   window.addEventListener("pointermove", point, {passive: true});
@@ -131,7 +126,7 @@ function start(field) {
   document.documentElement.addEventListener("pointerleave", release);
   window.addEventListener("blur", release);
   window.addEventListener("popstate", () => {
-    time = null; pointer = null; contact.power = 0;
+    time = null; pointer = null; hover.clear();
     root.classList.remove("landing");
     const inside = location.pathname === "/library/";
     frame = inside ? library : entrance;

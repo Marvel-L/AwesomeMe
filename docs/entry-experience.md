@@ -4,7 +4,7 @@
 
 ## 点击之后
 
-1. **收拢。** 指针所在格最先升高、变白，周边方柱更矮、更灰。点击后，当前高度逐渐释放，原有格线向点击处收拢；用键盘进入时，坍缩点取视口中心。
+1. **收拢。** 指针所在格轻压后略微抬起、变白，周围八格保持原来的背景状态。跨格时先淡出旧格高亮，再点亮新格；旧格继续从当前高度缓慢回落。点击后，悬停高度随坍缩逐渐释放，原有格线向点击处收拢；用键盘进入时，坍缩点取视口中心。
 2. **开口与穿越。** 平面逐渐弯成有圆滑边缘的通道。镜头先对准开口，再沿同一曲面穿过去。拉伸、开口和推进的时间有重叠，黑洞没有独立贴图。
 3. **抵达。** 正文在镜头减速时开始显现，此时暂不可交互。镜头在出口短暂停住，再轻微回弹、对焦。停稳后焦点移到正文；这一帧与直接访问文库的机位相同。
 
@@ -15,13 +15,15 @@
 | 想调整什么 | 对应实现 |
 | --- | --- |
 | 各阶段的顺序、速度、悬停释放、停帧、透明度和回弹 | [`journey.js`](../packages/server/internal/site/assets/journey.js) 的 `frameAt(seconds)`。它只依赖输入时间，可在没有 DOM 和 GPU 的情况下验证。 |
+| 单格悬停、回落速度、高亮交接 | [`hover-grid.js`](../packages/server/internal/site/assets/hover-grid.js)。只有实际命中过的格子记录高度和速度；白色高亮单独指定一个格子，不随整片高度场扩散。 |
 | 指针与键盘、浏览器历史、阅读焦点、逐帧更新 | [`experience.js`](../packages/server/internal/site/assets/experience.js)。每帧只采样一次时间轴，把同一份状态交给正文和画布。 |
-| WebGL 初始化、分辨率上限、格子尺寸与着色器输入 | [`surface.js`](../packages/server/internal/site/assets/surface.js)。格子尺寸由指针命中和着色器共用。 |
+| WebGL 初始化、分辨率上限与着色器输入 | [`surface.js`](../packages/server/internal/site/assets/surface.js)。悬停高度以纹理传给着色器，每格对应一个固定采样点；格子尺寸与指针命中共用。 |
 | 方柱高度、受光、阴影、黑洞的形状与穿梭时看到的网格 | [`fabric.frag`](../packages/server/internal/site/assets/fabric.frag)。`piston` 计算局部高度，`pillars` 绘制遮挡与侧面，`distanceToSheet` 定义穿梭曲面。 |
 | 正文样式、静态网格和排版偏好 | [`site.css`](../packages/server/internal/site/assets/site.css)、[`type.js`](../packages/server/internal/site/assets/type.js)。 |
 
 ## 浏览器验收
 
 - 在首页停在一个格子上，再原地点击：柱子应逐渐下降，黑洞从同一位置形成。穿过出口时，镜头应连续减速，正文从模糊渐渐变清晰。
+- 停在一格上，确认周围八格没有被点亮。移到隔壁、远处或快速折返时，不应同时出现两个白格；移远后旧格仍逐渐落回背景高度。
 - 进入文库后使用浏览器后退、前进，再刷新 `/library/`：入口和文库的可见性应与 URL 相符。切换一次排版，刷新后应保留选择；浏览器禁止存储时仍可在当前页面切换。
 - 打开系统「减少动态效果」：点击直接进入阅读页，背景不持续播放。禁用 JavaScript 或无法创建 WebGL 上下文时，静态网格和原生链接仍可使用。
